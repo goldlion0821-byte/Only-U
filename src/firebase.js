@@ -8,14 +8,13 @@ import { getDatabase } from "firebase/database";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v9-compat and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyBDgSMGmVi8xnuc0fF-71NdhBrD7HTUdLU",
-  authDomain: "fanshub-48008.firebaseapp.com",
-  databaseURL: "https://fanshub-48008-default-rtdb.firebaseio.com/",
-  projectId: "fanshub-48008",
-  storageBucket: "fanshub-48008.firebasestorage.app",
-  messagingSenderId: "1014443553307",
-  appId: "1:1014443553307:web:b69664fc0635efc5503ebe",
-  measurementId: "G-E28MYJ8RWR"
+  apiKey: "AIzaSyB9ANPwPNHZGNn-Y47rm5oS6MlLytbNdE0",
+  authDomain: "onlyu-51b97.firebaseapp.com",
+  projectId: "onlyu-51b97",
+  storageBucket: "onlyu-51b97.firebasestorage.app",
+  messagingSenderId: "908235269013",
+  appId: "1:908235269013:web:fae9cab0b62a2cee3e0c9c",
+  measurementId: "G-D37T57462H"
 };
 
 // Initialize Firebase

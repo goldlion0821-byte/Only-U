@@ -16,13 +16,9 @@ export default function Users() {
             setError(null);
             console.log('Fetching users from Firebase...');
             
-            // Create query to get all users, ordered by creation date (newest first)
-            const usersQuery = query(
-                collection(db, 'users'),
-                orderBy('createdAt', 'desc')
-            );
-            
-            const usersSnapshot = await getDocs(usersQuery);
+            // Get all users without ordering first (to avoid index issues)
+            const usersCollection = collection(db, 'users');
+            const usersSnapshot = await getDocs(usersCollection);
             const usersData = [];
             
             usersSnapshot.forEach((doc) => {
@@ -40,6 +36,13 @@ export default function Users() {
                     followingCount: userData.following?.length || 0,
                     lastLogin: userData.lastLogin || null
                 });
+            });
+            
+            // Sort users by creation date (newest first) on client side
+            usersData.sort((a, b) => {
+                if (!a.createdAt) return 1;
+                if (!b.createdAt) return -1;
+                return new Date(b.createdAt) - new Date(a.createdAt);
             });
             
             console.log(`Found ${usersData.length} users:`, usersData);

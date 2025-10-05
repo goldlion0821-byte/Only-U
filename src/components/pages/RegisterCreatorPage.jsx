@@ -3,10 +3,16 @@ import { motion } from 'framer-motion';
 import { CalendarDays } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { db } from '../../firebase';
+import { useAuth } from '../../context/AuthContext';
 
 const RegisterCreatorPage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState('');
     const [formData, setFormData] = useState({
         name: '',
         furiganaFamily: '',
@@ -23,6 +29,67 @@ const RegisterCreatorPage = () => {
             ...prev,
             [name]: type === 'checkbox' ? checked : value,
         }));
+    };
+
+    const handleSubmit = async () => {
+        // Validation
+        if (!formData.name || !formData.address || !formData.dob || !formData.contentKind) {
+            setError('Please fill in all required fields');
+            return;
+        }
+
+        if (!formData.agreed) {
+            setError('Please agree to the terms before proceeding');
+            return;
+        }
+
+        if (!currentUser) {
+            setError('You must be logged in to register as a creator');
+            return;
+        }
+
+        setIsSubmitting(true);
+        setError('');
+
+        try {
+            const userId = currentUser.uid;
+
+            // Create creator document in 'creators' collection
+            const creatorData = {
+                userId: userId,
+                name: formData.name,
+                furiganaFamily: formData.furiganaFamily,
+                furiganaFirst: formData.furiganaFirst,
+                address: formData.address,
+                dob: formData.dob,
+                contentKind: formData.contentKind,
+                status: 'pending', // pending, approved, rejected
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+            };
+
+            await setDoc(doc(db, 'creators', userId), creatorData);
+
+            // Update user document to mark as creator
+            const userRef = doc(db, 'users', userId);
+            await updateDoc(userRef, {
+                isCreator: true,
+                creatorStatus: 'pending',
+                becameCreatorAt: new Date().toISOString(),
+            });
+
+            console.log('Creator registration submitted successfully');
+            
+            // Show success message and redirect
+            alert('Creator registration submitted successfully! Your application is pending review.');
+            navigate('/home');
+
+        } catch (err) {
+            console.error('Error registering creator:', err);
+            setError(`Failed to register as creator: ${err.message}`);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -163,21 +230,32 @@ const RegisterCreatorPage = () => {
                     <span>{t("register_creator.notice")}</span>
                 </label>
             </div>
+
+            {/* Error Message */}
+            {error && (
+                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+                    {error}
+                </div>
+            )}
+
             {/* Buttons */}
             <div className="flex justify-between gap-3 mt-6">
                 <button
                     type="button"
                     onClick={() => navigate(-1)} // go back to previous page
-                    className="flex-1 py-3 px-4 bg-gray-200 text-gray-800 rounded hover:bg-gray-300"
+                    disabled={isSubmitting}
+                    className="flex-1 py-3 px-4 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {t("register_creator.back")}
                 </button>
 
                 <button
                     type="button"
-                    className="flex-1 py-3 px-4 bg-pink-500 text-white rounded hover:bg-pink-600"
+                    onClick={handleSubmit}
+                    disabled={isSubmitting}
+                    className="flex-1 py-3 px-4 bg-pink-500 text-white rounded hover:bg-pink-600 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    {t("register_creator.next")}
+                    {isSubmitting ? 'Submitting...' : t("register_creator.next")}
                 </button>
             </div>
         </motion.div >
